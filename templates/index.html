@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORNA 套件与元件管理</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --line:#e6e8eb; --ink:#1f2329; --muted:#8a9099;
+    --brand:#2f6fed; --brand-d:#1f55c4; --ok:#1faa6b; --warn:#e08a00; --danger:#e0483b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:650}
+  header .sub{color:var(--muted);font-size:12px}
+  .spacer{flex:1}
+  .tabs{display:flex;gap:4px}
+  .tab{padding:8px 16px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600;border:1px solid transparent}
+  .tab.active{background:#eaf1ff;color:var(--brand);border-color:#d4e2ff}
+  .cur-controls{display:flex;align-items:center;gap:6px;margin-right:6px;background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:5px 10px}
+  .cur-controls span.muted{font-size:12px}
+  .cur-btn{padding:5px 12px;border-radius:8px;cursor:pointer;font-weight:600;border:1px solid transparent;background:#fff;color:var(--muted);font-size:13px}
+  .cur-btn.active{background:var(--brand);color:#fff}
+  .cur-controls input{padding:5px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;width:64px}
+  main{max-width:1180px;margin:0 auto;padding:20px 22px 60px}
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .toolbar input,.toolbar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px}
+  .btn{background:var(--brand);color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+  .btn:hover{background:var(--brand-d)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#f0f1f3}
+  .btn.sm{padding:5px 10px;font-size:12px}
+  .btn.danger{background:#fff;color:var(--danger);border:1px solid #f3c6c1}
+  .btn.danger:hover{background:#fdecea}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{background:#fafbfc;color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#f9fafb}
+  .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:#eef0f3;color:#555}
+  .tag.yes{background:#e6f6ee;color:var(--ok)}
+  .tag.no{background:#fdecea;color:var(--danger)}
+  .num{font-variant-numeric:tabular-nums}
+  .muted{color:var(--muted)}
+  .thumb{width:40px;height:40px;border-radius:6px;object-fit:cover;border:1px solid var(--line);background:#f0f1f3}
+  .row-actions{display:flex;gap:6px;white-space:nowrap}
+  .badge{font-size:11px;padding:1px 7px;border-radius:6px;background:#eaf1ff;color:var(--brand)}
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(20,24,31,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:14px;width:560px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .modal h2{margin:0;padding:18px 22px;border-bottom:1px solid var(--line);font-size:16px;display:flex;align-items:center;gap:10px}
+  .modal .body{padding:18px 22px;max-height:64vh;overflow:auto}
+  .modal .foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-family:inherit}
+  .field textarea{resize:vertical;min-height:64px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .field-inline{display:flex;gap:8px}
+  .field-inline input{flex:1}
+  .field-inline select{width:96px;flex:none}
+  .preview-img{margin-top:8px;width:72px;height:72px;object-fit:cover;border:1px solid var(--line);border-radius:8px}
+  .empty{padding:50px;text-align:center;color:var(--muted)}
+  .sec-title{font-size:13px;font-weight:700;margin:18px 0 8px;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;background:#eef0f3;color:#555;margin:2px 4px 2px 0}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ORNA 套件与元件管理</h1>
+    <div class="sub">套件主表 + 元件清单 · 多人共享协作</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="cur-controls">
+    <span class="muted">显示单位</span>
+    <button class="cur-btn" id="disp-元" onclick="setDisp('元')">元 ¥</button>
+    <button class="cur-btn" id="disp-USD" onclick="setDisp('USD')">美元 $</button>
+    <span class="muted">汇率 1$ =</span>
+    <input id="fx-input" type="number" step="0.01" min="0" placeholder="7.2">
+    <span class="muted">元</span>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="kits" onclick="switchTab('kits')">套件 Kits</div>
+    <div class="tab" data-tab="items" onclick="switchTab('items')">元件 Items</div>
+  </div>
+</header>
+
+<main>
+  <!-- KITS TAB -->
+  <section id="tab-kits">
+    <div class="toolbar">
+      <button class="btn" onclick="openKitModal()">+ 新建套件</button>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" onclick="exportExcel()">⬇ 导出 Excel</button>
+      <button class="btn ghost sm" onclick="loadKits()">↻ 刷新</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th>Kit ID</th><th>套件名称</th><th>类别</th><th>用途</th>
+          <th class="num">元件数</th><th class="num">BOM成本</th><th class="num">发布价</th>
+          <th class="num">毛利</th><th>上架</th><th></th>
+        </tr></thead>
+        <tbody id="kits-body"></tbody>
+      </table>
+      <div id="kits-empty" class="empty" style="display:none">还没有套件，点“新建套件”开始。</div>
+    </div>
+  </section>
+
+  <!-- ITEMS TAB -->
+  <section id="tab-items" style="display:none">
+    <div class="toolbar">
+      <button class="btn" onclick="openItemModal()">+ 新建元件</button>
+      <select id="filter-kit" onchange="loadItems()"><option value="">全部套件</option></select>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" onclick="exportExcel()">⬇ 导出 Excel</button>
+      <button class="btn ghost sm" onclick="loadItems()">↻ 刷新</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th>Item ID</th><th>套件</th><th>元件名称</th><th class="hide-sm">图片</th><th>类别</th><th class="num">数量</th>
+          <th class="num">成本单价</th><th class="num">行成本</th><th></th>
+        </tr></thead>
+        <tbody id="items-body"></tbody>
+      </table>
+      <div id="items-empty" class="empty" style="display:none">还没有元件。</div>
+    </div>
+  </section>
+</main>
+
+<!-- KIT MODAL -->
+<div class="mask" id="kit-mask">
+  <div class="modal">
+    <h2><span id="kit-modal-title">新建套件</span> <span class="badge" id="kit-id-badge"></span></h2>
+    <div class="body">
+      <div class="field"><label>套件编号（留空=自动生成；删掉的号会复用，如删掉 001 后新建仍是 001）</label><input id="k-kit_id" placeholder="如 KIT-001，或直接填 1 / 留空"></div>
+      <div class="grid2">
+        <div class="field"><label>套件名称 *</label><input id="k-kit_name" placeholder="如 ORNA Vision Pick Cell"></div>
+        <div class="field"><label>套件类别</label><select id="k-kit_class"></select></div>
+      </div>
+      <div class="field"><label>用途 / Use case</label><input id="k-use_case" placeholder="如 Vision-guided pick & place"></div>
+      <div class="field"><label>网站描述</label><textarea id="k-description" placeholder="对外展示的套件说明"></textarea></div>
+      <div class="grid2">
+        <div class="field"><label>是否需要机器人</label><select id="k-robot_required"></select></div>
+        <div class="field"><label>ORNA 支持状态</label><select id="k-support_status"></select></div>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>发布价</label>
+          <div class="field-inline">
+            <input id="k-published_price" type="number" step="0.01" placeholder="0">
+            <select id="k-price_currency"></select>
+          </div>
+        </div>
+        <div class="field"><label>是否上架</label><select id="k-publish_on_site"></select></div>
+      </div>
+      <div class="field"><label>备注</label><textarea id="k-notes"></textarea></div>
+    </div>
+    <div class="foot">
+      <button class="btn ghost" onclick="closeModal('kit-mask')">取消</button>
+      <button class="btn" onclick="saveKit()">保存套件</button>
+    </div>
+  </div>
+</div>
+
+<!-- ITEM MODAL -->
+<div class="mask" id="item-mask">
+  <div class="modal">
+    <h2><span id="item-modal-title">新建元件</span> <span class="badge" id="item-id-badge"></span></h2>
+    <div class="body">
+      <div class="field"><label>元件编号（留空=自动生成；删掉的号会复用，如删掉 0001 后新建仍是 0001）</label><input id="i-item_id" placeholder="如 ITM-0001，或直接填 1 / 留空"></div>
+      <div class="grid2">
+        <div class="field"><label>所属套件（可选·留空=独立元件）</label><select id="i-kit_id"></select></div>
+        <div class="field"><label>元件名称 *</label><input id="i-item_name" placeholder="元件名称"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>类别</label><select id="i-category"></select></div>
+        <div class="field"><label>数量</label><input id="i-qty" type="number" step="1" value="1"></div>
+      </div>
+      <div class="field">
+        <label>成本单价（淘宝买入价）</label>
+        <div class="field-inline">
+          <input id="i-landed_cost" type="number" step="0.01" placeholder="0">
+          <select id="i-cost_ccy"></select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>供应商 / 店铺</label><input id="i-supplier" placeholder="卖家店铺名"></div>
+        <div class="field"><label>图片链接（可选）</label><input id="i-image_url" placeholder="粘贴图片链接"></div>
+      </div>
+      <div class="field"><label>图片（可上传本地图片）</label>
+        <div class="field-inline">
+          <input id="i-image_url2" placeholder="上传后将自动填入上方链接" disabled style="background:#fafbfc">
+          <label class="btn ghost sm" style="cursor:pointer;display:flex;align-items:center">📷 上传<input id="i-image_file" type="file" accept="image/*" style="display:none" onchange="uploadImage(this)"></label>
+        </div>
+        <img id="i-image_preview" class="preview-img" style="display:none">
+      </div>
+      <div class="field"><label>备注</label><textarea id="i-notes"></textarea></div>
+    </div>
+    <div class="foot">
+      <button class="btn ghost" onclick="closeModal('item-mask')">取消</button>
+      <button class="btn" onclick="saveItem()">保存元件</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const META = {{ meta | tojson }};
+let kitsCache = [];
+let editingKit = null;
+let editingItem = null;
+let fx = 7.2;          // 1 USD = fx 元
+let dispUnit = '元';   // 显示单位
+
+function esc(s){return (s==null)?'':String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function convert(amount, frm, to){
+  if(amount==null||isNaN(amount)) return null;
+  if(frm===to) return amount;
+  if(to==='元'&&frm==='USD') return amount*fx;
+  if(to==='USD'&&frm==='元') return amount/fx;
+  return amount;
+}
+function sym(u){return u==='元'?'¥':'$';}
+function fmtMoney(v){return (v==null||isNaN(v))?'—':sym(dispUnit)+Number(v).toLocaleString('en-US',{maximumFractionDigits:2});}
+function dispMoney(n, nativeCcy){return fmtMoney(convert(n, nativeCcy, dispUnit));}
+function fmtPct(n){return (n==null)?'—':n+'%';}
+
+// ---- 显示单位 / 汇率 ----
+function setDisp(u){
+  dispUnit=u;
+  document.getElementById('disp-元').classList.toggle('active',u==='元');
+  document.getElementById('disp-USD').classList.toggle('active',u==='USD');
+  loadKits(); loadItems();
+}
+async function loadFx(){
+  try{const r=await fetch('/api/settings');const d=await r.json();if(d.fx_rate) fx=parseFloat(d.fx_rate)||7.2;}catch(e){}
+  document.getElementById('fx-input').value=fx;
+}
+document.getElementById('fx-input').addEventListener('change',async e=>{
+  const v=parseFloat(e.target.value); if(isNaN(v)||v<=0) return;
+  fx=v;
+  try{await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({fx_rate:fx})});}catch(err){}
+  loadKits(); loadItems();
+});
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('active',e.dataset.tab===t));
+  document.getElementById('tab-kits').style.display = t==='kits'?'block':'none';
+  document.getElementById('tab-items').style.display = t==='items'?'block':'none';
+  if(t==='items') loadItems();
+}
+
+function fillSelect(id,arr,sel){
+  const el=document.getElementById(id);
+  el.innerHTML=arr.map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+}
+function fillCcy(id,sel){
+  const el=document.getElementById(id);
+  el.innerHTML=['元','USD'].map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+}
+// 套件下拉：永远包含显式的 "Independent / 独立元件" 空选项，可点选
+function fillKitSelect(sel){
+  const el=document.getElementById('i-kit_id');
+  el.innerHTML='<option value="">Independent / 独立元件</option>'+
+    kitsCache.map(k=>`<option value="${esc(k.kit_id)}">${esc(k.kit_id)} · ${esc(k.kit_name)}</option>`).join('');
+  if(sel!==undefined && sel!==null && sel!=='') el.value=sel;
+}
+
+async function loadKits(){
+  const r=await fetch('/api/kits');kitsCache=await r.json();
+  const tb=document.getElementById('kits-body');
+  tb.innerHTML = kitsCache.map(k=>{
+    const ccy=k.price_currency||'USD';
+    return `<tr>
+      <td><b>${esc(k.kit_id)}</b></td>
+      <td>${esc(k.kit_name)}</td>
+      <td><span class="tag">${esc(k.kit_class||'—')}</span></td>
+      <td class="muted">${esc(k.use_case||'—')}</td>
+      <td class="num">${k._lines??0}</td>
+      <td class="num">${dispMoney(k._bom_cost, ccy)}</td>
+      <td class="num">${dispMoney(k.published_price, ccy)}</td>
+      <td class="num">${dispMoney(k._profit, ccy)}</td>
+      <td>${k.publish_on_site==='Yes'?'<span class="tag yes">上架</span>':'<span class="tag no">否</span>'}</td>
+      <td><div class="row-actions">
+        <button class="btn ghost sm" onclick="openKitModal('${esc(k.kit_id)}')">编辑</button>
+        <button class="btn ghost sm" onclick="openItemModal('${esc(k.kit_id)}')">+元件</button>
+        <button class="btn danger sm" onclick="delKit('${esc(k.kit_id)}')">删</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('kits-empty').style.display = kitsCache.length?'none':'block';
+  document.getElementById('filter-kit').innerHTML='<option value="">全部套件</option><option value="__standalone__">独立元件（无套件）</option>'+kitsCache.map(k=>`<option value="${esc(k.kit_id)}">${esc(k.kit_id)} · ${esc(k.kit_name)}</option>`).join('');
+  fillKitSelect();
+}
+
+async function loadItems(){
+  const kid=document.getElementById('filter-kit').value;
+  let url='/api/items';
+  if(kid==='__standalone__') url='/api/items?standalone=1';
+  else if(kid) url='/api/items?kit_id='+encodeURIComponent(kid);
+  const r=await fetch(url);const items=await r.json();
+  const tb=document.getElementById('items-body');
+  tb.innerHTML=items.map(it=>{
+    const ccy=it.cost_ccy||'元';
+    return `<tr>
+      <td><b>${esc(it.item_id)}</b></td>
+      <td>${it.kit_id?`<span class="badge">${esc(it.kit_id)}</span>`:'<span class="tag">独立</span>'}</td>
+      <td>${esc(it.item_name)}</td>
+      <td class="hide-sm">${it.image_url?`<img class="thumb" src="${esc(it.image_url)}" onerror="this.style.display='none'">`:'<span class="muted">—</span>'}</td>
+      <td><span class="tag">${esc(it.category||'—')}</span></td>
+      <td class="num">${it.qty??1}</td>
+      <td class="num">${dispMoney(it.landed_cost, ccy)}</td>
+      <td class="num">${dispMoney(it._line_cost, ccy)}</td>
+      <td><div class="row-actions">
+        <button class="btn ghost sm" onclick="openItemModal(null,'${esc(it.item_id)}')">编辑</button>
+        <button class="btn danger sm" onclick="delItem('${esc(it.item_id)}')">删</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('items-empty').style.display = items.length?'none':'block';
+}
+
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+
+function openKitModal(id){
+  editingKit=id||null;
+  fillSelect('k-kit_class',META.kit_class);
+  fillSelect('k-robot_required',META.robot_required);
+  fillSelect('k-support_status',META.support_status);
+  fillSelect('k-publish_on_site',META.publish_on_site);
+  fillCcy('k-price_currency','USD');
+  document.getElementById('k-kit_id').value='';
+  if(id){
+    const k=kitsCache.find(x=>x.kit_id===id);
+    document.getElementById('kit-modal-title').textContent='编辑套件';
+    document.getElementById('kit-id-badge').textContent=k.kit_id;
+    document.getElementById('k-kit_id').value=k.kit_id||'';
+    document.getElementById('k-kit_name').value=k.kit_name||'';
+    document.getElementById('k-kit_class').value=k.kit_class||'';
+    document.getElementById('k-use_case').value=k.use_case||'';
+    document.getElementById('k-description').value=k.description||'';
+    document.getElementById('k-robot_required').value=k.robot_required||'';
+    document.getElementById('k-support_status').value=k.support_status||'';
+    document.getElementById('k-published_price').value=k.published_price||'';
+    document.getElementById('k-price_currency').value=k.price_currency||'USD';
+    document.getElementById('k-publish_on_site').value=k.publish_on_site||'';
+    document.getElementById('k-notes').value=k.notes||'';
+  }else{
+    document.getElementById('kit-modal-title').textContent='新建套件';
+    document.getElementById('kit-id-badge').textContent='自动生成';
+    ['k-kit_name','k-use_case','k-description','k-published_price','k-notes','k-kit_id'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('k-kit_class').value='';
+    document.getElementById('k-robot_required').value='';
+    document.getElementById('k-support_status').value='';
+    document.getElementById('k-published_price').value='';
+    document.getElementById('k-price_currency').value='USD';
+    document.getElementById('k-publish_on_site').value='';
+    // 显示将要自动分配的编号（删号可复用）
+    fetch('/api/next_ids').then(r=>r.json()).then(d=>{
+      if(!document.getElementById('k-kit_id').value)
+        document.getElementById('kit-id-badge').textContent='自动 → '+d.kit_id;
+    }).catch(()=>{});
+  }
+  openModal('kit-mask');
+}
+
+async function saveKit(){
+  const id=document.getElementById('k-kit_name').value.trim();
+  if(!id){alert('请填写套件名称');return;}
+  const body={
+    kit_id: document.getElementById('k-kit_id').value.trim() || null,
+    kit_name:id,
+    kit_class:document.getElementById('k-kit_class').value,
+    use_case:document.getElementById('k-use_case').value,
+    description:document.getElementById('k-description').value,
+    robot_required:document.getElementById('k-robot_required').value,
+    support_status:document.getElementById('k-support_status').value,
+    published_price:document.getElementById('k-published_price').value||null,
+    price_currency:document.getElementById('k-price_currency').value,
+    publish_on_site:document.getElementById('k-publish_on_site').value,
+    notes:document.getElementById('k-notes').value,
+  };
+  const url = editingKit ? '/api/kits/'+encodeURIComponent(editingKit) : '/api/kits';
+  const r = await fetch(url, {method: editingKit?'PUT':'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if(r.ok){closeModal('kit-mask'); await loadKits(); await loadItems();}
+  else { let msg='保存失败'; try{const d=await r.json(); if(d.error) msg=d.error;}catch(e){} alert(msg); }
+}
+
+function openItemModal(preKitId,itemId){
+  editingItem=itemId||null;
+  fillKitSelect(preKitId);
+  fillSelect('i-category',META.category);
+  document.getElementById('i-image_preview').style.display='none';
+  document.getElementById('i-image_url').value='';
+  document.getElementById('i-image_url2').value='';
+  document.getElementById('i-item_id').value='';
+  if(itemId){
+    fetch('/api/items').then(r=>r.json()).then(items=>{
+      const it=items.find(x=>x.item_id===itemId);
+      document.getElementById('item-modal-title').textContent='编辑元件';
+      document.getElementById('item-id-badge').textContent=it.item_id;
+      document.getElementById('i-item_id').value=it.item_id||'';
+      document.getElementById('i-kit_id').value=it.kit_id||'';
+      document.getElementById('i-item_name').value=it.item_name||'';
+      document.getElementById('i-category').value=it.category||'';
+      document.getElementById('i-qty').value=it.qty??1;
+      document.getElementById('i-landed_cost').value=it.landed_cost||'';
+      fillCcy('i-cost_ccy', it.cost_ccy||'元');
+      document.getElementById('i-supplier').value=it.supplier||'';
+      document.getElementById('i-image_url').value=it.image_url||'';
+      document.getElementById('i-notes').value=it.notes||'';
+      if(it.image_url){document.getElementById('i-image_url2').value=it.image_url;showPreview(it.image_url);}
+    });
+  }else{
+    document.getElementById('item-modal-title').textContent='新建元件';
+    document.getElementById('item-id-badge').textContent='自动生成';
+    ['i-item_name','i-qty','i-landed_cost','i-supplier','i-image_url','i-notes','i-item_id'].forEach(i=>{
+      document.getElementById(i).value = (i==='i-qty')?'1':'';
+    });
+    fillCcy('i-cost_ccy','元');
+    fetch('/api/next_ids').then(r=>r.json()).then(d=>{
+      if(!document.getElementById('i-item_id').value)
+        document.getElementById('item-id-badge').textContent='自动 → '+d.item_id;
+    }).catch(()=>{});
+  }
+  openModal('item-mask');
+}
+
+function showPreview(url){
+  const img=document.getElementById('i-image_preview');
+  if(url){img.src=url;img.style.display='block';}else img.style.display='none';
+}
+document.getElementById('i-image_url').addEventListener('input',e=>{document.getElementById('i-image_url2').value=e.target.value;showPreview(e.target.value);});
+
+async function uploadImage(input){
+  const file=input.files[0];
+  if(!file) return;
+  const fd=new FormData();
+  fd.append('file',file);
+  const r=await fetch('/api/upload',{method:'POST',body:fd});
+  const d=await r.json();
+  if(d.url){document.getElementById('i-image_url').value=d.url;document.getElementById('i-image_url2').value=d.url;showPreview(d.url);}
+  input.value='';
+}
+
+async function saveItem(){
+  const name=document.getElementById('i-item_name').value.trim();
+  if(!name){alert('请填写元件名称');return;}
+  const kid=document.getElementById('i-kit_id').value || null;
+  const body={
+    item_id: document.getElementById('i-item_id').value.trim() || null,
+    kit_id:kid,
+    item_name:name,
+    category:document.getElementById('i-category').value,
+    qty:document.getElementById('i-qty').value||1,
+    landed_cost:document.getElementById('i-landed_cost').value||null,
+    cost_ccy:document.getElementById('i-cost_ccy').value,
+    supplier:document.getElementById('i-supplier').value,
+    image_url:document.getElementById('i-image_url').value,
+    notes:document.getElementById('i-notes').value,
+  };
+  const url = editingItem ? '/api/items/'+encodeURIComponent(editingItem) : '/api/items';
+  const r = await fetch(url, {method: editingItem?'PUT':'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if(r.ok){closeModal('item-mask');await loadItems();await loadKits();}
+  else { let msg='保存失败'; try{const d=await r.json(); if(d.error) msg=d.error;}catch(e){} alert(msg); }
+}
+
+async function delKit(id){
+  if(!confirm('删除套件 '+id+' 及其下所有元件？'))return;
+  await fetch('/api/kits/'+id,{method:'DELETE'});
+  await loadKits();
+}
+async function delItem(id){
+  if(!confirm('删除元件 '+id+'？'))return;
+  await fetch('/api/items/'+id,{method:'DELETE'});
+  await loadItems();await loadKits();
+}
+
+function exportExcel(){
+  const def=datetimeName();
+  const name=prompt('给导出的 Excel 起个名字（留空则用当前日期时间）：', def);
+  if(name===null) return; // 取消
+  const final=name.trim()||def;
+  window.location='/api/export?name='+encodeURIComponent(final);
+}
+function datetimeName(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+// init
+loadFx();
+setDisp('元');
+loadKits();
+setInterval(()=>{ if(document.getElementById('tab-kits').style.display!=='none') loadKits();
+  else if(document.getElementById('tab-items').style.display!=='none') loadItems(); }, 15000);
+</script>
+</body>
+</html>
